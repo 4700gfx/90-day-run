@@ -198,6 +198,10 @@ export function Settings({ ctx }: { ctx: RunCtx }) {
                 />
               </label>
             </div>
+            <label className="field">
+              <span>Next book (Days 55–90, after The Value of Others)</span>
+              <input type="text" value={settings.book3 ?? ""} placeholder="Book title" onChange={(e) => saveSettings({ book3: e.target.value || undefined })} />
+            </label>
           </Card>
 
           <Card title="Body & Learn">

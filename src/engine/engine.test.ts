@@ -285,9 +285,10 @@ describe("plan", () => {
     expect(planFor(dateForDay(1, cfg), cfg).reading).toEqual({ book: "The 48 Laws of Power", chapter: "Law 31" });
     expect(planFor(dateForDay(18, cfg), cfg).reading?.chapter).toBe("Law 48");
     expect(planFor(dateForDay(19, cfg), cfg).reading).toEqual({ book: "The Art of Seduction", chapter: "Ch 1" });
-    expect(planFor(dateForDay(53, cfg), cfg).reading?.chapter).toBe("Ch 35");
-    expect(planFor(dateForDay(54, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 1" });
-    expect(planFor(dateForDay(90, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 37" });
+    expect(planFor(dateForDay(42, cfg), cfg).reading?.chapter).toBe("Ch 24");
+    expect(planFor(dateForDay(43, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 1" });
+    expect(planFor(dateForDay(54, cfg), cfg).reading?.chapter).toBe("Ch 12");
+    expect(planFor(dateForDay(55, cfg), cfg, "Book X").reading).toEqual({ book: "Book X", chapter: "Ch 1" });
   });
 });
 
