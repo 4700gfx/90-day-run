@@ -124,7 +124,7 @@ function Day0({ ctx, date }: { ctx: RunCtx; date: string }) {
           ))}
         </ul>
       </Card>
-      <SpendCard ctx={ctx} date={date} note="Spend on Day 0 still counts toward November's month-to-date total." />
+      <SpendCard ctx={ctx} date={date} note={`Spend on Day 0 still counts toward ${fmtDate(date, { month: "long" })}'s month-to-date total.`} />
     </div>
   );
 }

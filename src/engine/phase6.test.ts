@@ -8,7 +8,9 @@ import { reviewPrefill } from "./review";
 import { logTime, scheduleFor } from "./schedule";
 import type { DayLog, RunInputs } from "./types";
 
-const cfg = buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] });
+// Rule tests run on a fixed Nov 2 calendar (Run 2's) so they don't move when the live run's dates change.
+const NOV2 = { prepDate: "2026-11-01", startDate: "2026-11-02" };
+const cfg = { ...buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] }), ...NOV2 };
 
 describe("schedule", () => {
   it("uses the defaults unchanged", () => {

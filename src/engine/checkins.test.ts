@@ -9,7 +9,7 @@ import type { DayLog, RunInputs } from "./types";
 const cfg = buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] });
 const profile = mergeProfile(PLACEHOLDER_PROFILE, {
   checkinTargets: { 30: { hysa: 625 }, 60: { hysa: 1125, collectionsCleared: 2 } },
-  moneyMilestones: [{ date: "2026-12-14", label: "Pay A" }],
+  moneyMilestones: [{ date: "2027-01-11", label: "Pay A" }],
 });
 
 function inputs(n: number, lostDays: number[] = [], applies = 5): RunInputs {
@@ -22,9 +22,9 @@ function inputs(n: number, lostDays: number[] = [], applies = 5): RunInputs {
     days,
     spend: [],
     hysa: [
-      { id: "o", date: "2026-11-01", amount: 125, kind: "opening", updatedAt: "" },
-      { id: "p", date: "2026-11-13", amount: 500, kind: "payday", updatedAt: "" },
-      { id: "q", date: "2026-12-05", amount: 500, kind: "payday", updatedAt: "" },
+      { id: "o", date: "2026-11-29", amount: 125, kind: "opening", updatedAt: "" },
+      { id: "p", date: "2026-12-11", amount: 500, kind: "payday", updatedAt: "" },
+      { id: "q", date: "2027-01-02", amount: 500, kind: "payday", updatedAt: "" },
     ],
   };
 }
@@ -46,7 +46,7 @@ describe("scorecards", () => {
     const get = (id: string) => d30.metrics.find((m) => m.id === id)!;
     expect(get("wonDays")).toMatchObject({ actual: 24, met: false }); // target 25
     expect(get("applications")).toMatchObject({ actual: 150, met: true });
-    expect(get("hysa")).toMatchObject({ actual: 625, met: true }); // Dec 5 deposit is after Dec 1
+    expect(get("hysa")).toMatchObject({ actual: 625, met: true }); // Jan 2 deposit is after the Dec 29 check-in
     expect(d30.metCount).toBe(2);
   });
 
@@ -63,7 +63,7 @@ describe("milestone timeline", () => {
   it("merges money, books, check-ins, school start and holidays in date order", () => {
     const t = milestoneTimeline(cfg, profile, "Book X");
     expect(t.map((m) => m.date)).toEqual([...t.map((m) => m.date)].sort());
-    expect(t.find((m) => m.id === "book:31")).toMatchObject({ date: "2026-12-02", label: "Finish The 48 Laws of Power" });
+    expect(t.find((m) => m.id === "book:31")).toMatchObject({ date: "2026-12-30", label: "Finish The 48 Laws of Power" });
     expect(t.find((m) => m.id === "book:90")?.label).toBe("Finish Book X");
     expect(t.find((m) => m.kind === "school")?.date).toBe("2027-01-04");
     expect(t.filter((m) => m.kind === "checkin")).toHaveLength(3);

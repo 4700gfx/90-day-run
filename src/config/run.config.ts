@@ -18,15 +18,18 @@ export interface HabitDef {
 }
 
 export const RUN = {
-  id: "run-2",
-  name: "90-Day Run — Restart",
-  prepDate: "2026-11-01", // Day 0 (Sunday): setup + batch cook, shown but NOT scored
-  startDate: "2026-11-02", // Day 1 (Monday)
-  lengthDays: 90, // Day 90 = 2027-01-30 (Saturday)
-  weekStartsOn: 1, // Monday. Run Week 1 = Nov 2–8; Week 13 = Jan 25–30 (6 days)
+  id: "run-3",
+  name: "90-Day Run — Nov 30 Restart",
+  prepDate: "2026-11-29", // Day 0 (Sunday): setup + batch cook, shown but NOT scored
+  startDate: "2026-11-30", // Day 1 (Monday)
+  lengthDays: 90, // Day 90 = 2027-02-27 (Saturday)
+  weekStartsOn: 1, // Monday. Run Week 1 = Nov 30–Dec 6; Week 13 = Feb 22–27 (6 days)
   logReminderTime: "21:30",
   timezone: "America/New_York",
 } as const;
+
+/** Earlier runs that the current one replaced: shown read-only under Settings → Archived runs. */
+export const PREVIOUS_RUN_IDS = ["run-2"];
 
 export const HABITS: HabitDef[] = [
   { id: "hysa", label: "Save to HYSA", rule: "strict", cadence: "payday", floor: "Automated" },
@@ -58,9 +61,9 @@ export const COLLECTION_STATUSES = [
 
 /** Won days + applications per check-in. Money/debt targets come from the profile. */
 export const CHECKINS = [
-  { day: 30, date: "2026-12-01", targets: { wonDays: 25, applications: 150 } },
-  { day: 60, date: "2026-12-31", targets: { wonDays: 52, applications: 300 } },
-  { day: 90, date: "2027-01-30", targets: { wonDays: 80, applications: 450 } },
+  { day: 30, date: "2026-12-29", targets: { wonDays: 25, applications: 150 } },
+  { day: 60, date: "2027-01-28", targets: { wonDays: 52, applications: 300 } },
+  { day: 90, date: "2027-02-27", targets: { wonDays: 80, applications: 450 } },
 ];
 
 export const JOBS = {
@@ -124,7 +127,6 @@ export const WEEKEND_RESTAURANTS = {
 export const MEAL_RESCUES_PER_WEEK = 1;
 
 export const HOLIDAYS = [
-  { date: "2026-11-26", label: "Thanksgiving" },
   { date: "2026-12-25", label: "Christmas" },
   { date: "2027-01-01", label: "New Year's Day" },
   { date: PHASE2_START, label: "Spring classes start" },
@@ -141,7 +143,8 @@ export const BOOKS_FINISHED = ["Psycho-Cybernetics"];
 /**
  * OSSU map, from the revised syllabus (OSSU_Syllabus_Revised.pdf, updated Sep 29, 2026),
  * shifted so syllabus Week N runs Sun–Sat starting Sun Nov 1 (Day 0): its Sunday lecture comes
- * just before run Week N, and everything else falls inside run Week N. Editable in Learn.
+ * just before Run 2's Week N. The Nov 30 restart keeps these calendar dates, so syllabus
+ * Weeks 5–7 overlap run Weeks 1–3. Editable in Learn.
  */
 export interface OssuItem {
   id: string;
@@ -158,13 +161,14 @@ export interface OssuItem {
 }
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const c = (track: string, title: string, done: boolean, week?: number): OssuItem => ({ id: `${track}:${slug(title)}`, kind: "course", track, title, done, ...(week ? { week } : {}) });
-/** Wednesday of syllabus week n = Day 3 + 7(n−1); Saturday = Day 6 + 7(n−1). */
-const wed = (n: number) => 3 + 7 * (n - 1);
-const sat = (n: number) => 6 + 7 * (n - 1);
+/** Run day number of syllabus week n's Wednesday / Saturday (≤ 0 means before this run's Day 1). */
+const SYLLABUS_DAY_OFFSET = 1 - Math.round((Date.parse(RUN.startDate) - Date.parse("2026-11-01")) / 86_400_000);
+const wed = (n: number) => SYLLABUS_DAY_OFFSET + 3 + 7 * (n - 1);
+const sat = (n: number) => SYLLABUS_DAY_OFFSET + 6 + 7 * (n - 1);
 const hw = (id: string, week: number, title: string, difficulty: string, details: string[]): OssuItem => ({ id: `hw:${id}`, kind: "homework", track: "HW", title: `HW ${id}: ${title}`, done: false, week, dueDay: wed(week), difficulty, details });
 const proj = (id: string, week: number, track: string, title: string, details: string[]): OssuItem => ({ id: `proj:${id}`, kind: "project", track, title, done: false, week, dueDay: sat(week), details });
 
-export const OSSU_SYLLABUS_START = "2026-11-01"; // syllabus Week 1 Sunday (Day 0)
+export const OSSU_SYLLABUS_START = "2026-11-01"; // syllabus Week 1 Sunday (Run 2's Day 0)
 export const OSSU_SEED: OssuItem[] = [
   // Completed (19 per the syllabus appendix + 5 finished during Run 1)
   c("JS", "TypeScript Essential Training", true),

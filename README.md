@@ -1,6 +1,6 @@
 # The 90-Day Run Tracker
 
-Daily habit tracker for the 90-Day Run restart (Day 0 Sun Nov 1, Day 1 Mon Nov 2, 2026 → Day 90 Sat Jan 30, 2027).
+Daily habit tracker for the 90-Day Run restart (Day 0 Sun Nov 29, Day 1 Mon Nov 30, 2026 → Day 90 Sat Feb 27, 2027).
 Mobile-first, offline-first, syncs between phone and desktop.
 
 ## Stack
@@ -38,4 +38,6 @@ and picks up new deploys the next time it loads with a connection.
 
 ## Data history
 Schema v3. The original Sep 27 run is migrated into a read-only "Run 1" (raw data kept), and older
-synced data under the same code is migrated on the first sync.
+synced data under the same code is migrated on the first sync. The Nov 2 restart ("Run 2") became a
+read-only archive when the Nov 30 restart ("Run 3") started; its OSSU progress and collection statuses
+carry over to Run 3 until Run 3 saves its own. The OSSU syllabus keeps its Nov 1 calendar dates.
