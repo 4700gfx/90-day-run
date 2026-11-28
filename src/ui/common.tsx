@@ -36,6 +36,7 @@ const STATUS_TEXT: Record<DayStatus, [string, string]> = {
   PENDING: ["…", "In progress"],
   FUTURE: ["", "Upcoming"],
   PREP: ["◆", "Setup day"],
+  OFF: ["☆", "Day off"],
 };
 export function StatusChip({ status, floor }: { status: DayStatus; floor?: boolean }) {
   const [icon, text] = STATUS_TEXT[status];

@@ -60,7 +60,7 @@ export type GraceResult =
   | { kind: "illegal"; reason: "consecutive" | "week_limit" | "needs_token" };
 
 export type HysaStatus = "na" | "hit" | "miss" | "pending";
-export type DayStatus = "PREP" | "WON" | "LOST" | "PENDING" | "FUTURE";
+export type DayStatus = "PREP" | "WON" | "LOST" | "PENDING" | "FUTURE" | "OFF";
 
 export interface DayResult {
   date: ISODate;

@@ -18,7 +18,9 @@ const legacy = {
 describe("records", () => {
   it("round-trips legacy data into runs, profile and settings", () => {
     const d = derive(recordsFromLegacy(legacy, 1000));
-    expect(d.activeRunId).toBe("run-2");
+    expect(d.activeRunId).toBe("run-3");
+    expect(d.runs["run-2"]!.archived).toBe(true);
+    expect(Object.keys(d.runs["run-3"]!.days)).toHaveLength(0);
     expect(Object.keys(d.runs["run-1"]!.days)).toHaveLength(2);
     expect(d.runs["run-1"]!.archived).toBe(true);
     const r2 = d.runs["run-2"]!;
@@ -32,8 +34,29 @@ describe("records", () => {
 
   it("always has an active run, even with no data", () => {
     const d = derive(recordsFromLegacy(null, 1));
-    expect(d.runs["run-2"]).toBeDefined();
-    expect(Object.keys(d.runs["run-2"]!.days)).toHaveLength(0);
+    expect(d.runs["run-3"]).toBeDefined();
+    expect(Object.keys(d.runs["run-3"]!.days)).toHaveLength(0);
+  });
+
+  it("Nov 30 restart: Run 2 is archived, OSSU progress and collections carry over until Run 3 saves its own", () => {
+    const base = recordsFromLegacy(legacy, 1000);
+    const ossu = [{ id: "proj:midterm", kind: "project", track: "MIDTERM", title: "Midterm", done: true, week: 3, dueDay: 20 }];
+    const recs: Records = {
+      ...base,
+      [K.ossu("run-2")]: { v: ossu, u: 2000 },
+      [K.collection("run-2", "acct")]: { v: { id: "acct", status: "paid", updatedAt: "" }, u: 2000 },
+    };
+    const d = derive(recs);
+    expect(d.activeRunId).toBe("run-3");
+    expect(d.runs["run-2"]!.archived).toBe(true);
+    expect(d.runs["run-2"]!.name).toBe("90-Day Run — Restart (Nov 2)");
+    const r3 = d.runs["run-3"]!;
+    expect(r3.ossu![0]!.done).toBe(true);
+    // syllabus Week 3 Saturday is Sat Nov 21, which is Day -8 of a run whose Day 1 is Nov 30
+    expect(r3.ossu![0]!.dueDay).toBe(-8);
+    expect(r3.collections.acct!.status).toBe("paid");
+    const own = derive({ ...recs, [K.ossu("run-3")]: { v: [{ ...ossu[0], done: false }], u: 3000 } });
+    expect(own.runs["run-3"]!.ossu![0]!.done).toBe(false);
   });
 
   it("client merge: newer record wins per key, both directions", () => {

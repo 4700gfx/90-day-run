@@ -8,7 +8,9 @@ import { weekInsights } from "./insights";
 import { budgetFor, capCheck, categoryTotals, monthEndSweep, mtdSeries } from "./money";
 import type { DayLog, RunInputs, SpendEntry } from "./types";
 
-const cfg = buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] });
+// Rule tests run on a fixed Nov 2 calendar (Run 2's) so they don't move when the live run's dates change.
+const NOV2 = { prepDate: "2026-11-01", startDate: "2026-11-02" };
+const cfg = { ...buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] }), ...NOV2 };
 const T = "";
 const s = (date: string, amount: number, category = "misc"): SpendEntry => ({ id: `${date}-${amount}-${category}`, date, amount, category, updatedAt: T });
 const casino: SpendCategory = { id: "casino", label: "Casino", monthly: 50, hardCap: true };

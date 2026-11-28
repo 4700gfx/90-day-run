@@ -3,7 +3,10 @@
 //   v2    — Nov 2 hotfix of the single-file app: { schemaVersion: 2, archive: { run1 }, ...run2 }
 //   v3    — this app: { schemaVersion: 3, activeRunId, runs: { "run-1", "run-2" } }
 // Nothing is ever dropped: Run 1 is converted AND its raw legacy blob is kept.
-import { RUN, type HabitId } from "../config/run.config";
+import type { HabitId } from "../config/run.config";
+
+/** The Nov 2 restart that pre-v3 data migrates into (the current run replaced it; see PREVIOUS_RUN_IDS). */
+const RUN2 = { id: "run-2", name: "90-Day Run — Restart (Nov 2)", prepDate: "2026-11-01", startDate: "2026-11-02" } as const;
 import type { DayLog, HysaDeposit, SpendEntry } from "../engine/types";
 
 export const SCHEMA_VERSION = 3;
@@ -86,7 +89,7 @@ function convertLegacy(src: LegacyData, meta: { id: string; name: string; archiv
     id: `legacy-hysa-${h.date}-${i}`,
     date: h.date,
     amount: Number(h.amt) || 0,
-    kind: h.date === RUN.prepDate ? "opening" : "payday",
+    kind: h.date === RUN2.prepDate ? "opening" : "payday",
     updatedAt: now,
   }));
   const body: BodyEntry[] = (src.body ?? []).map((b) => ({
@@ -99,7 +102,7 @@ function convertLegacy(src: LegacyData, meta: { id: string; name: string; archiv
   return { ...meta, lengthDays: 90, days, spend, hysa, body, milestones: {}, legacy: JSON.parse(JSON.stringify(src)) };
 }
 
-const CUTOVER = RUN.prepDate; // entries on/after Day 0 belong to the restart
+const CUTOVER = RUN2.prepDate; // entries on/after Day 0 belong to the restart
 
 function splitV0(src: LegacyData): { run1: LegacyData; run2: LegacyData } {
   const after = <T extends { date: string }>(xs: T[] | undefined) => (xs ?? []).filter((x) => x.date >= CUTOVER);
@@ -120,10 +123,10 @@ export function migrate(raw: unknown, now = new Date().toISOString()): StoreV3 {
     src.schemaVersion === 2 ? { run1: src.archive?.run1 ?? {}, run2: { ...src, archive: undefined } } : splitV0(src);
   return {
     schemaVersion: 3,
-    activeRunId: RUN.id,
+    activeRunId: RUN2.id,
     runs: {
       "run-1": convertLegacy(run1, { id: "run-1", name: "Run 1 (Sep 27)", archived: true, startDate: "2026-09-27" }, now),
-      [RUN.id]: convertLegacy(run2, { id: RUN.id, name: RUN.name, archived: false, startDate: RUN.startDate }, now),
+      [RUN2.id]: convertLegacy(run2, { id: RUN2.id, name: RUN2.name, archived: false, startDate: RUN2.startDate }, now),
     },
   };
 }

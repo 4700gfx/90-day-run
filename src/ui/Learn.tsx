@@ -127,7 +127,7 @@ function Ossu({ ctx }: { ctx: RunCtx }) {
         <summary>Phase 2: Feb–Apr ({p2.length})</summary>
         {p2.length ? <MapEditor items={items} list={p2} cfg={{ weeks: weekCount(cfg) }} save={save} update={update} /> : <p className="small">Set an item's week to "Phase 2" to park it here.</p>}
       </details>
-      <p className="small">From your revised syllabus (Sep 29), shifted to start Sun Nov 1. Edit anything in the map above.</p>
+      <p className="small">From your revised syllabus (Sep 29), on its original Sun Nov 1 start (Weeks 5–7 overlap this run's first 3 weeks). Edit anything in the map above.</p>
     </Card>
   );
 }

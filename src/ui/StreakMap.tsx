@@ -13,6 +13,8 @@ function look(d: DayResult): { cls: string; glyph: string; label: string } {
       return { cls: "lost", glyph: "✗", label: "Lost" };
     case "PENDING":
       return { cls: "pending", glyph: "…", label: "In progress" };
+    case "OFF":
+      return { cls: "off", glyph: "☆", label: "Day off" };
     default:
       return { cls: "future", glyph: "", label: "Upcoming" };
   }

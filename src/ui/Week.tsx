@@ -13,6 +13,7 @@ const ROWS: HabitId[] = ["workout", "spend", "hysa", "meals", "commit", "apply",
 /** Symbol + label for one habit on one day (never color alone). */
 function cell(d: DayResult, h: HabitId): { sym: string; label: string; tone: string } {
   if (d.status === "FUTURE") return { sym: "", label: "upcoming", tone: "future" };
+  if (d.status === "OFF") return { sym: "☆", label: "day off", tone: "future" };
   if (h === "workout" || h === "spend") {
     const o = d.strict[h];
     return o === "hit" ? { sym: "✓", label: "hit", tone: "hit" } : o === "miss" ? { sym: "✗", label: "missed", tone: "miss" } : { sym: "·", label: "not logged", tone: "unknown" };

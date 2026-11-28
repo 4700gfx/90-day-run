@@ -11,6 +11,7 @@ import { Review } from "./Review";
 import { Run } from "./Run";
 import { Today } from "./Today";
 import { useRun } from "./useRun";
+import { fmtDate } from "./common";
 import { Week } from "./Week";
 
 type Tab = "today" | "week" | "run" | "money" | "body" | "jobs" | "learn" | "review" | "meals" | "settings";
@@ -83,7 +84,7 @@ export function App() {
           </span>
           <span>
             <b>The 90-Day Run</b>
-            <small>Restart · Nov 2 – Jan 30</small>
+            <small>Restart · {fmtDate(cfg.startDate, { month: "short", day: "numeric" })} – {fmtDate(lastDay, { month: "short", day: "numeric" })}</small>
           </span>
         </div>
         <nav>

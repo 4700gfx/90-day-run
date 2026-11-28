@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRunConfig, type HabitId, type RunConfig } from "../config/run.config";
+import { CHECKINS, buildRunConfig, type HabitId, type RunConfig } from "../config/run.config";
 import { addDays, dateForDay, dayNumber, tokenBlockCount, weekOf, weekRange, weekday } from "./dates";
 import { evaluateRun, floorDayAlert, runStats, tokenSummary, weekSummary } from "./evaluate";
 import { allowanceToDate, hysaStatus, monthToDateSpend, spendOutcome } from "./money";
@@ -7,7 +7,9 @@ import { planFor } from "./plan";
 import type { DayLog, HysaDeposit, RunInputs, SpendEntry } from "./types";
 
 // Explicit fixture so tests never depend on the (placeholder) profile.
-const cfg = buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] });
+// Rule tests run on a fixed Nov 2 calendar (Run 2's) so they don't move when the live run's dates change.
+const NOV2 = { prepDate: "2026-11-01", startDate: "2026-11-02" };
+const cfg = { ...buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] }), ...NOV2 };
 const T = "2026-01-01T00:00:00.000Z";
 
 /** A fully-logged winning day; pass habit overrides to miss things. */
@@ -30,34 +32,37 @@ const spend = (date: string, amount: number, id = `${date}-${amount}`): SpendEnt
 const statusOf = (inputs: RunInputs, dayNum: number, today = dateForDay(90, cfg), c: RunConfig = cfg) =>
   evaluateRun(inputs, c, today).days[dayNum - 1]!;
 
-describe("calendar", () => {
-  it("Day 0 = Sun Nov 1, Day 1 = Mon Nov 2, Day 90 = Sat Jan 30, 2027", () => {
-    expect(dateForDay(0, cfg)).toBe("2026-11-01");
-    expect(weekday("2026-11-01")).toBe(0);
-    expect(dateForDay(1, cfg)).toBe("2026-11-02");
-    expect(weekday("2026-11-02")).toBe(1);
-    expect(dateForDay(90, cfg)).toBe("2027-01-30");
-    expect(weekday("2027-01-30")).toBe(6);
+describe("calendar (live run: Nov 30 restart)", () => {
+  const live = buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] });
+  it("Day 0 = Sun Nov 29, Day 1 = Mon Nov 30, Day 90 = Sat Feb 27, 2027", () => {
+    expect(dateForDay(0, live)).toBe("2026-11-29");
+    expect(weekday("2026-11-29")).toBe(0);
+    expect(dateForDay(1, live)).toBe("2026-11-30");
+    expect(weekday("2026-11-30")).toBe(1);
+    expect(dateForDay(90, live)).toBe("2027-02-27");
+    expect(weekday("2027-02-27")).toBe(6);
   });
-  it("Run Week 1 = Nov 2–8, Week 13 is a 6-day week (Jan 25–30)", () => {
-    expect(weekRange(1, cfg)).toEqual({ first: 1, last: 7, days: 7 });
-    expect(dateForDay(7, cfg)).toBe("2026-11-08");
-    const w13 = weekRange(13, cfg);
+  it("Run Week 1 = Nov 30–Dec 6, Week 13 is a 6-day week (Feb 22–27)", () => {
+    expect(weekRange(1, live)).toEqual({ first: 1, last: 7, days: 7 });
+    expect(dateForDay(7, live)).toBe("2026-12-06");
+    const w13 = weekRange(13, live);
     expect(w13.days).toBe(6);
-    expect(dateForDay(w13.first, cfg)).toBe("2027-01-25");
-    expect(dateForDay(w13.last, cfg)).toBe("2027-01-30");
-    expect(weekOf(dayNumber("2027-01-30", cfg))).toBe(13);
+    expect(dateForDay(w13.first, live)).toBe("2027-02-22");
+    expect(dateForDay(w13.last, live)).toBe("2027-02-27");
+    expect(weekOf(dayNumber("2027-02-27", live))).toBe(13);
   });
   it("has 7 Extended Grace blocks (Weeks 1–2 … 11–12, then 13 alone)", () => {
-    expect(tokenBlockCount(cfg)).toBe(7);
+    expect(tokenBlockCount(live)).toBe(7);
   });
-  it("check-in and holiday days line up with the spec", () => {
-    expect(dayNumber("2026-11-26", cfg)).toBe(25);
-    expect(dayNumber("2026-12-01", cfg)).toBe(30);
-    expect(dayNumber("2026-12-25", cfg)).toBe(54);
-    expect(dayNumber("2026-12-31", cfg)).toBe(60);
-    expect(dayNumber("2027-01-01", cfg)).toBe(61);
-    expect(dayNumber("2027-01-04", cfg)).toBe(64);
+  it("check-in and holiday days line up", () => {
+    expect(dayNumber("2026-12-25", live)).toBe(26);
+    expect(dayNumber("2026-12-29", live)).toBe(30);
+    expect(dayNumber("2027-01-01", live)).toBe(33);
+    expect(dayNumber("2027-01-04", live)).toBe(36);
+    expect(dayNumber("2027-01-28", live)).toBe(60);
+  });
+  it("every configured check-in date is its day number", () => {
+    for (const c of CHECKINS) expect(dayNumber(c.date, live)).toBe(c.day);
   });
 });
 
@@ -193,13 +198,13 @@ describe("spend allowance", () => {
     expect(statusOf(inputs, 1).status).toBe("WON");
   });
   it("respects a Settings override of the daily allowance", () => {
-    const c = buildRunConfig(undefined, { ...cfg, dailyAllowance: 25 });
+    const c = { ...buildRunConfig(undefined, { ...cfg, dailyAllowance: 25 }), ...NOV2 };
     expect(spendOutcome([spend("2026-11-02", 50)], "2026-11-02", c)).toBe("hit");
   });
 });
 
 describe("HYSA payday rule", () => {
-  const c = buildRunConfig(undefined, { ...cfg, paydays: ["2026-11-13"] });
+  const c = { ...cfg, paydays: ["2026-11-13"] };
   const dep = (date: string, amount: number, kind: HysaDeposit["kind"] = "payday"): HysaDeposit => ({ id: date + amount, date, amount, kind, updatedAt: T });
   it("is n/a on non-paydays", () => {
     expect(hysaStatus([], "2026-11-12", "2026-11-20", c)).toBe("na");
@@ -220,7 +225,7 @@ describe("HYSA payday rule", () => {
     expect(runStats(ev).currentStreak).toBe(12);
   });
   it("the $125 opening deposit is logged but never scores a payday", () => {
-    const c2 = buildRunConfig(undefined, { ...cfg, paydays: ["2026-11-01"] });
+    const c2 = { ...cfg, paydays: ["2026-11-01"] };
     expect(hysaStatus([dep("2026-11-01", 600, "opening")], "2026-11-01", "2026-11-20", c2)).toBe("miss");
   });
 });
@@ -277,9 +282,42 @@ describe("plan", () => {
     expect(planFor(addDays("2026-11-02", 7 * 7), cfg).meal).toMatchObject({ cycle: 1 }); // Week 8
   });
   it("reading plan maps day → chapter", () => {
-    expect(planFor(dateForDay(1, cfg), cfg).reading).toEqual({ book: "The 48 Laws of Power", chapter: "Law 18" });
-    expect(planFor(dateForDay(31, cfg), cfg).reading?.chapter).toBe("Law 48");
-    expect(planFor(dateForDay(32, cfg), cfg).reading).toEqual({ book: "The Way of the Superior Man", chapter: "Ch 1" });
-    expect(planFor(dateForDay(90, cfg), cfg, "Book X").reading).toEqual({ book: "Book X", chapter: "Ch 8" });
+    expect(planFor(dateForDay(1, cfg), cfg).reading).toEqual({ book: "The 48 Laws of Power", chapter: "Law 31" });
+    expect(planFor(dateForDay(18, cfg), cfg).reading?.chapter).toBe("Law 48");
+    expect(planFor(dateForDay(19, cfg), cfg).reading).toEqual({ book: "The Art of Seduction", chapter: "Ch 1" });
+    expect(planFor(dateForDay(53, cfg), cfg).reading?.chapter).toBe("Ch 35");
+    expect(planFor(dateForDay(54, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 1" });
+    expect(planFor(dateForDay(90, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 37" });
+  });
+});
+
+describe("day off (Christmas)", () => {
+  const live = { ...buildRunConfig(undefined, { dailyAllowance: 20, paydayDeposit: 500, paydays: [] }) };
+  const xmas = "2026-12-25";
+  const liveRun = (n: number, overrides: Record<number, Partial<Record<HabitId, boolean>>> = {}): RunInputs => {
+    const days: Record<string, DayLog> = {};
+    for (let i = 1; i <= n; i++) {
+      const d = dateForDay(i, live);
+      days[d] = day(d, overrides[i]);
+    }
+    return { days, spend: [], hysa: [] };
+  };
+  it("Christmas is Day 26 and is OFF even with nothing logged; streak carries across it", () => {
+    expect(live.daysOff).toEqual([xmas]);
+    expect(dayNumber(xmas, live)).toBe(26);
+    const inputs = liveRun(30);
+    delete inputs.days[xmas];
+    const ev = evaluateRun(inputs, live, dateForDay(30, live));
+    expect(ev.byDate[xmas]!.status).toBe("OFF");
+    const s = runStats(ev);
+    expect(s).toMatchObject({ wonDays: 29, lostDays: 0, decidedDays: 29, currentStreak: 29, longestStreak: 29 });
+    expect(weekSummary(ev, 4, live)).toMatchObject({ won: 6, off: 1 });
+  });
+  it("is FUTURE until it arrives, and splits grace misses so Dec 24 + Dec 26 aren't consecutive", () => {
+    expect(evaluateRun(liveRun(20), live, dateForDay(20, live)).byDate[xmas]!.status).toBe("FUTURE");
+    const ev = evaluateRun(liveRun(30, { 25: { read: false }, 27: { read: false } }), live, dateForDay(30, live));
+    expect(ev.days[24]!.grace.read).toEqual({ kind: "grace" }); // Thu Dec 24, Week 4
+    // Sat Dec 26 is the week's 2nd miss, so it needs the token, but it is not "consecutive".
+    expect(ev.days[26]!.grace.read).toEqual({ kind: "illegal", reason: "needs_token" });
   });
 });

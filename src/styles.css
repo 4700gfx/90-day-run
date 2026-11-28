@@ -218,7 +218,7 @@ textarea { resize: vertical; }
 .s-won.s-floor { background: var(--floor); }
 .s-lost { background: var(--bad-soft); color: var(--bad); }
 .s-pending { background: var(--surface2); color: var(--ink2); border: 1px dashed var(--ink2); }
-.s-future, .s-prep { background: var(--surface2); color: var(--ink2); }
+.s-future, .s-prep, .s-off { background: var(--surface2); color: var(--ink2); }
 
 /* ---------- plan, spend ---------- */
 .plan { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
@@ -275,6 +275,7 @@ textarea { resize: vertical; }
 .smap .cell.lost { background: var(--bad); color: #fff; }
 .smap .cell.pending { background: transparent; border: 1.5px dashed var(--ink2); color: var(--ink); }
 .smap .cell.future { cursor: default; opacity: 0.55; }
+.smap .cell.off { background: transparent; border: 1.5px solid var(--ink2); color: var(--ink2); }
 .smap .cell.void { background: none; }
 .smap .cell.today { outline: 2px solid var(--ink); outline-offset: 1px; }
 .smap .cell.sel:not(.today) { box-shadow: inset 0 0 0 2px var(--ink); }

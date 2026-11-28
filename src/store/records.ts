@@ -1,7 +1,7 @@
 // The persisted + synced form of all data: a flat map of records, each with its
 // own updatedAt (`u`). Domain objects (runs, profile, settings) are derived from it.
 import { PLACEHOLDER_PROFILE, mergeProfile, type PersonalProfile } from "../config/profile";
-import { RUN, type ConfigOverrides } from "../config/run.config";
+import { OSSU_SEED, PREVIOUS_RUN_IDS, RUN, type ConfigOverrides } from "../config/run.config";
 import { migrate, type BodyEntry, type RunData, type StoreV3 } from "../data/migrate";
 import type { BodyPhase } from "../engine/body";
 import { emptyCollection, type CollectionState, type FundEntry } from "../engine/collections";
@@ -110,7 +110,7 @@ export function derive(records: Records): Derived {
   const meta = records[K.meta]?.v as { activeRunId?: string } | undefined;
   const runs: Record<string, RunView> = {};
   const runOf = (id: string): RunView =>
-    (runs[id] ??= { id, name: id, archived: false, startDate: RUN.startDate, lengthDays: RUN.lengthDays, days: {}, spend: [], hysa: [], body: [], day0: {}, milestones: {}, collections: {}, fund: [], weekNotes: {}, jobs: [], bodyPhase: { phase: "build" }, reviews: {} });
+    (runs[id] ??= { id, name: id === RUN.id ? RUN.name : id, archived: false, startDate: RUN.startDate, lengthDays: RUN.lengthDays, days: {}, spend: [], hysa: [], body: [], day0: {}, milestones: {}, collections: {}, fund: [], weekNotes: {}, jobs: [], bodyPhase: { phase: "build" }, reviews: {} });
   for (const [k, rec] of Object.entries(records)) {
     const m = /^run\/([^/]+)\/([^/]+)(?:\/(.+))?$/.exec(k);
     if (!m) continue;
@@ -147,15 +147,32 @@ export function derive(records: Records): Derived {
   }
   const prof = records[K.profile]?.v as Partial<PersonalProfile> | undefined;
   const settings = { ...DEFAULT_SETTINGS, ...(records[K.settings]?.v as Partial<Settings> | undefined) };
-  runOf(RUN.id);
+  const active = runOf(RUN.id);
+  // The current run replaced earlier ones: they become read-only archives, and the
+  // real-world state they hold (OSSU progress, collection statuses) carries over
+  // until the current run saves its own copy.
+  const previous = PREVIOUS_RUN_IDS.map((id) => runs[id]).filter((r): r is RunView => !!r);
+  for (const r of previous) {
+    r.archived = true;
+    if (r.name === "90-Day Run — Restart") r.name = "90-Day Run — Restart (Nov 2)";
+  }
+  const carried = [...previous].reverse();
+  active.ossu ??= carried.find((r) => r.ossu)?.ossu;
+  for (const r of carried) for (const [cid, c] of Object.entries(r.collections)) active.collections[cid] ??= c;
+  if (active.ossu) active.ossu = withSeedDueDays(active.ossu);
+  const metaId = meta?.activeRunId;
   return {
-    activeRunId: meta?.activeRunId ?? RUN.id,
+    activeRunId: metaId && !PREVIOUS_RUN_IDS.includes(metaId) && runs[metaId] ? metaId : RUN.id,
     profile: mergeProfile(PLACEHOLDER_PROFILE, prof),
     profileImported: !!prof,
     settings: { ...settings, overrides: { ...settings.overrides } },
     runs,
   };
 }
+
+/** Syllabus items take their due day from the current seed (it is relative to this run's Day 1). */
+const SEED_DUE = new Map(OSSU_SEED.filter((i) => i.dueDay != null).map((i) => [i.id, i.dueDay!]));
+const withSeedDueDays = (items: OssuItem[]): OssuItem[] => items.map((i) => (SEED_DUE.has(i.id) ? { ...i, dueDay: SEED_DUE.get(i.id)! } : i));
 
 /** Last-write-wins: take each remote record that is newer than ours. Returns the merged map and the keys where local is newer (to push). */
 export function mergeRemote(local: Records, remote: Records): { merged: Records; localNewer: string[] } {
