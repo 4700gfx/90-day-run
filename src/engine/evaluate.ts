@@ -54,10 +54,13 @@ export function evaluateRun(inputs: RunInputs, cfg: RunConfig, today: ISODate): 
       fullyLogged: isFullyLogged(log),
       spend: { today: spendOn(inputs.spend, date), monthToDate: mtd, allowance, remaining: allowance - mtd },
     };
-    if (dayNum > todayNum || dayNum < 1) {
+    const off = dayNum >= 1 && dayNum <= todayNum && cfg.daysOff.includes(date);
+    if (dayNum > todayNum || dayNum < 1 || off) {
+      // A day off ends any run of consecutive grace misses: the day on either side is judged alone.
+      if (off) for (const h of GRACE_HABITS) prevMiss[h] = false;
       return {
         ...base,
-        status: dayNum < 1 ? "PREP" : "FUTURE",
+        status: off ? "OFF" : dayNum < 1 ? "PREP" : "FUTURE",
         strict: { workout: "unknown", spend: "unknown", hysa: "na" },
         grace: {},
         tokenPrompt: [],
@@ -150,7 +153,7 @@ export function runStats(ev: RunEvaluation): RunStats {
   for (let i = Math.min(ev.todayNum, ev.days.length) - 1; i >= 0; i--) {
     const s = ev.days[i]!.status;
     if (s === "WON") current++;
-    else if (s === "PENDING") continue;
+    else if (s === "PENDING" || s === "OFF") continue;
     else break;
   }
 
@@ -183,6 +186,8 @@ export interface WeekSummary {
   week: number;
   days: number;
   won: number;
+  /** Days off (not scored) so far this week. */
+  off: number;
   floorDays: number;
   /** Per grace habit: misses this week and legal misses left (base 1 per week). */
   grace: Record<string, { misses: number; remaining: number; broken: boolean }>;
@@ -213,6 +218,7 @@ export function weekSummary(ev: RunEvaluation, week: number, cfg: RunConfig): We
     week,
     days,
     won: slice.filter((d) => d.status === "WON").length,
+    off: slice.filter((d) => d.status === "OFF").length,
     floorDays: slice.filter((d) => d.floorDay && d.dayNum <= ev.todayNum).length,
     grace,
     token: { block, used },

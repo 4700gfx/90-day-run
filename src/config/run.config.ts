@@ -126,18 +126,24 @@ export const WEEKEND_RESTAURANTS = {
 };
 export const MEAL_RESCUES_PER_WEEK = 1;
 
-export const HOLIDAYS = [
-  { date: "2026-12-25", label: "Christmas" },
+/** `dayOff`: a free day. Not scored, never breaks a streak or a grace chain. */
+export const HOLIDAYS: { date: string; label: string; dayOff?: boolean }[] = [
+  { date: "2026-12-25", label: "Christmas · day off", dayOff: true },
   { date: "2027-01-01", label: "New Year's Day" },
   { date: PHASE2_START, label: "Spring classes start" },
 ];
 
 /** One chapter per day. `firstChapter` + (day - fromDay) = today's chapter. */
-export const READING_PLAN = [
-  { fromDay: 1, toDay: 31, book: "The 48 Laws of Power", unit: "Law", firstChapter: 18 },
-  { fromDay: 32, toDay: 82, book: "The Way of the Superior Man", unit: "Ch", firstChapter: 1 },
-  { fromDay: 83, toDay: 90, book: "The Psychology of Money", unit: "Ch", firstChapter: 1, editable: true },
+export const READING_PLAN: { fromDay: number; toDay: number; book: string; unit: string; firstChapter: number; editable?: boolean }[] = [
+  { fromDay: 1, toDay: 18, book: "The 48 Laws of Power", unit: "Law", firstChapter: 31 }, // Laws 31–48
+  { fromDay: 19, toDay: 53, book: "The Art of Seduction", unit: "Ch", firstChapter: 1 }, // 11 character chapters + 24 process chapters
+  { fromDay: 54, toDay: 90, book: "The Value of Others", unit: "Ch", firstChapter: 1 },
 ];
+export const DAYS_OFF = HOLIDAYS.filter((h) => h.dayOff).map((h) => h.date);
+
+/** HYSA savings deposits for this run: the habit is scored on these dates (deposit that day or the next). */
+export const HYSA_DEPOSIT_DATES = ["2026-12-30", "2027-01-31", "2027-02-27"];
+
 export const BOOKS_FINISHED = ["Psycho-Cybernetics"];
 
 /**
@@ -268,11 +274,17 @@ export interface RunConfig {
   applyTarget: number;
   paydays: string[];
   paydayDeposit: number;
+  /** Free days: not scored (see HOLIDAYS). */
+  daysOff: string[];
 }
 
 export type ConfigOverrides = Partial<Pick<RunConfig, "dailyAllowance" | "paydays" | "paydayDeposit">>;
 
-/** Combine run config + the user's profile + Settings overrides. */
+/**
+ * Combine run config + the user's profile + Settings overrides. HYSA dates default to this
+ * run's HYSA_DEPOSIT_DATES; a Settings list left over from an earlier run (every date before
+ * this run's Day 0) is ignored.
+ */
 export function buildRunConfig(profile: PersonalProfile = PLACEHOLDER_PROFILE, o: ConfigOverrides = {}): RunConfig {
   return {
     prepDate: RUN.prepDate,
@@ -281,7 +293,8 @@ export function buildRunConfig(profile: PersonalProfile = PLACEHOLDER_PROFILE, o
     applyTarget: HABITS.find((h) => h.id === "apply")?.target ?? 5,
     dailyAllowance: o.dailyAllowance ?? SPEND.dailyAllowance,
     paydayDeposit: o.paydayDeposit ?? profile.hysa.paydayDeposit,
-    paydays: [...(o.paydays ?? profile.hysa.paydays)].sort(),
+    paydays: [...(o.paydays && !(o.paydays.length && o.paydays.every((d) => d < RUN.prepDate)) ? o.paydays : HYSA_DEPOSIT_DATES)].sort(),
+    daysOff: DAYS_OFF,
   };
 }
 

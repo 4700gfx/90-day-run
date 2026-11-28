@@ -84,6 +84,11 @@ export function Today({ ctx, date, setDate }: { ctx: RunCtx; date: string; setDa
           It's after {fmtTime(reminderAt)}: log tonight. Mark each habit ✓ or ✗ below.
         </div>
       )}
+      {cfg.daysOff.includes(date) && (
+        <div className="banner" role="status">
+          Free day off. Nothing is scored today and your streak carries over. Log anything you like; spending still counts toward the month.
+        </div>
+      )}
       {n < 1 ? (
         <Day0 ctx={ctx} date={date} />
       ) : date > clock.today ? (
@@ -220,7 +225,7 @@ function DayLogView({ ctx, date, setDate }: { ctx: RunCtx; date: string; setDate
             <li>
               <div className={`habit static ${res.strict.spend === "hit" ? "on" : res.strict.spend === "miss" ? "off" : ""}`}>
                 <span className="tick" aria-hidden="true">
-                  {res.strict.spend === "hit" ? "✓" : "✗"}
+                  {res.strict.spend === "hit" ? "✓" : res.strict.spend === "miss" ? "✗" : "·"}
                 </span>
                 <span className="hbody">
                   <span className="hname">Spend under {money(cfg.dailyAllowance)}/day</span>

@@ -92,7 +92,7 @@ describe("learn", () => {
     const days: Record<string, DayLog> = {};
     for (let n = 1; n <= 10; n++) days[dateForDay(n, cfg)] = { date: dateForDay(n, cfg), habits: { read: n !== 4 }, floorDay: false, appliesCount: 0, updatedAt: "" };
     const r = readingProgress({ days, spend: [], hysa: [] }, cfg, dateForDay(10, cfg));
-    expect(r.books[0]).toMatchObject({ book: "The 48 Laws of Power", chapters: 31, read: 9, plannedByNow: 10, active: true, finished: false });
+    expect(r.books[0]).toMatchObject({ book: "The 48 Laws of Power", chapters: 18, read: 9, plannedByNow: 10, active: true, finished: false });
     expect(r.finished).toEqual(["Psycho-Cybernetics"]);
   });
   it("GitHub push events → pushes per local date", () => {

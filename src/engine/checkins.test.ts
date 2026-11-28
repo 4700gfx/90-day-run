@@ -44,7 +44,7 @@ describe("scorecards", () => {
     const d30 = cards[0]!;
     expect(d30.unlocked).toBe(true);
     const get = (id: string) => d30.metrics.find((m) => m.id === id)!;
-    expect(get("wonDays")).toMatchObject({ actual: 24, met: false }); // target 25
+    expect(get("wonDays")).toMatchObject({ actual: 23, met: false }); // target 25; Christmas (Day 26) is a day off, not won
     expect(get("applications")).toMatchObject({ actual: 150, met: true });
     expect(get("hysa")).toMatchObject({ actual: 625, met: true }); // Jan 2 deposit is after the Dec 29 check-in
     expect(d30.metCount).toBe(2);
@@ -63,8 +63,9 @@ describe("milestone timeline", () => {
   it("merges money, books, check-ins, school start and holidays in date order", () => {
     const t = milestoneTimeline(cfg, profile, "Book X");
     expect(t.map((m) => m.date)).toEqual([...t.map((m) => m.date)].sort());
-    expect(t.find((m) => m.id === "book:31")).toMatchObject({ date: "2026-12-30", label: "Finish The 48 Laws of Power" });
-    expect(t.find((m) => m.id === "book:90")?.label).toBe("Finish Book X");
+    expect(t.find((m) => m.id === "book:18")).toMatchObject({ date: "2026-12-17", label: "Finish The 48 Laws of Power" });
+    expect(t.find((m) => m.id === "book:53")?.label).toBe("Finish The Art of Seduction");
+    expect(t.find((m) => m.id === "book:90")?.label).toBe("Finish The Value of Others");
     expect(t.find((m) => m.kind === "school")?.date).toBe("2027-01-04");
     expect(t.filter((m) => m.kind === "checkin")).toHaveLength(3);
     expect(t.find((m) => m.kind === "money")).toMatchObject({ label: "Pay A", checkable: true });

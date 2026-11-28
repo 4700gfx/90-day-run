@@ -66,7 +66,7 @@ export function Settings({ ctx }: { ctx: RunCtx }) {
     error: `Sync error: ${store.error ?? "unknown"}`,
   };
 
-  const paydays = settings.overrides.paydays ?? profile.hysa.paydays;
+  const paydays = cfg.paydays;
   const setPaydays = (ds: string[]) => saveSettings({ overrides: { ...settings.overrides, paydays: [...ds].sort() } });
 
   return (
@@ -122,8 +122,8 @@ export function Settings({ ctx }: { ctx: RunCtx }) {
             </p>
           </Card>
 
-          <Card title="Paydays">
-            <p className="small">The HYSA habit is only scored on these dates: deposit {money(cfg.paydayDeposit)}+ that day or the next.</p>
+          <Card title="HYSA deposit days">
+            <p className="small">The HYSA habit is only scored on these dates: deposit {money(cfg.paydayDeposit)}+ that day or the next. Defaults: Dec 30, Jan 31 and the last day of the run.</p>
             <div className="spend-form">
               <input type="date" aria-label="Payday date" value={payday} min={RUN.prepDate} onChange={(e) => setPayday(e.target.value)} />
               <button
@@ -198,10 +198,6 @@ export function Settings({ ctx }: { ctx: RunCtx }) {
                 />
               </label>
             </div>
-            <label className="field">
-              <span>Book 3 (Days 83–90)</span>
-              <input type="text" value={settings.book3 ?? ""} placeholder="The Psychology of Money" onChange={(e) => saveSettings({ book3: e.target.value || undefined })} />
-            </label>
           </Card>
 
           <Card title="Body & Learn">
