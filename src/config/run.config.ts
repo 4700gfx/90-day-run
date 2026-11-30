@@ -135,11 +135,11 @@ export const HOLIDAYS: { date: string; label: string; dayOff?: boolean }[] = [
 
 /** One chapter per day. `firstChapter` + (day - fromDay) = today's chapter. */
 export const READING_PLAN: { fromDay: number; toDay: number; book: string; unit: string; firstChapter: number; editable?: boolean }[] = [
-  { fromDay: 1, toDay: 18, book: "The 48 Laws of Power", unit: "Law", firstChapter: 31 }, // Laws 31–48
-  { fromDay: 19, toDay: 42, book: "The Art of Seduction", unit: "Ch", firstChapter: 1 }, // 24 chapters
-  { fromDay: 43, toDay: 54, book: "The Value of Others", unit: "Ch", firstChapter: 1 }, // 12 chapters
+  { fromDay: 1, toDay: 9, book: "The 48 Laws of Power", unit: "Law", firstChapter: 40 }, // Laws 40–48
+  { fromDay: 10, toDay: 21, book: "The Value of Others", unit: "Ch", firstChapter: 1 }, // 12 chapters
+  { fromDay: 22, toDay: 45, book: "The Art of Seduction", unit: "Ch", firstChapter: 1 }, // 24 chapters
   // Open slot: name the book in Settings → "Next book" (settings.book3).
-  { fromDay: 55, toDay: 90, book: "Next book (name it in Settings)", unit: "Ch", firstChapter: 1, editable: true },
+  { fromDay: 46, toDay: 90, book: "Next book (name it in Settings)", unit: "Ch", firstChapter: 1, editable: true },
 ];
 export const DAYS_OFF = HOLIDAYS.filter((h) => h.dayOff).map((h) => h.date);
 
