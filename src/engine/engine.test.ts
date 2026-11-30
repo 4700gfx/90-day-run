@@ -282,13 +282,13 @@ describe("plan", () => {
     expect(planFor(addDays("2026-11-02", 7 * 7), cfg).meal).toMatchObject({ cycle: 1 }); // Week 8
   });
   it("reading plan maps day → chapter", () => {
-    expect(planFor(dateForDay(1, cfg), cfg).reading).toEqual({ book: "The 48 Laws of Power", chapter: "Law 31" });
-    expect(planFor(dateForDay(18, cfg), cfg).reading?.chapter).toBe("Law 48");
-    expect(planFor(dateForDay(19, cfg), cfg).reading).toEqual({ book: "The Art of Seduction", chapter: "Ch 1" });
-    expect(planFor(dateForDay(42, cfg), cfg).reading?.chapter).toBe("Ch 24");
-    expect(planFor(dateForDay(43, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 1" });
-    expect(planFor(dateForDay(54, cfg), cfg).reading?.chapter).toBe("Ch 12");
-    expect(planFor(dateForDay(55, cfg), cfg, "Book X").reading).toEqual({ book: "Book X", chapter: "Ch 1" });
+    expect(planFor(dateForDay(1, cfg), cfg).reading).toEqual({ book: "The 48 Laws of Power", chapter: "Law 40" });
+    expect(planFor(dateForDay(9, cfg), cfg).reading?.chapter).toBe("Law 48");
+    expect(planFor(dateForDay(10, cfg), cfg).reading).toEqual({ book: "The Value of Others", chapter: "Ch 1" });
+    expect(planFor(dateForDay(21, cfg), cfg).reading?.chapter).toBe("Ch 12");
+    expect(planFor(dateForDay(22, cfg), cfg).reading).toEqual({ book: "The Art of Seduction", chapter: "Ch 1" });
+    expect(planFor(dateForDay(45, cfg), cfg).reading?.chapter).toBe("Ch 24");
+    expect(planFor(dateForDay(46, cfg), cfg, "Book X").reading).toEqual({ book: "Book X", chapter: "Ch 1" });
   });
 });
 

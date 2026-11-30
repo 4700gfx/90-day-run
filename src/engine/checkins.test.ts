@@ -63,9 +63,9 @@ describe("milestone timeline", () => {
   it("merges money, books, check-ins, school start and holidays in date order", () => {
     const t = milestoneTimeline(cfg, profile, "Book X");
     expect(t.map((m) => m.date)).toEqual([...t.map((m) => m.date)].sort());
-    expect(t.find((m) => m.id === "book:18")).toMatchObject({ date: "2026-12-17", label: "Finish The 48 Laws of Power" });
-    expect(t.find((m) => m.id === "book:42")).toMatchObject({ date: "2027-01-10", label: "Finish The Art of Seduction" });
-    expect(t.find((m) => m.id === "book:54")).toMatchObject({ date: "2027-01-22", label: "Finish The Value of Others" });
+    expect(t.find((m) => m.id === "book:9")).toMatchObject({ date: "2026-12-08", label: "Finish The 48 Laws of Power" });
+    expect(t.find((m) => m.id === "book:21")).toMatchObject({ date: "2026-12-20", label: "Finish The Value of Others" });
+    expect(t.find((m) => m.id === "book:45")).toMatchObject({ date: "2027-01-13", label: "Finish The Art of Seduction" });
     expect(t.find((m) => m.id === "book:90")?.label).toBe("Finish Book X");
     expect(t.find((m) => m.kind === "school")?.date).toBe("2027-01-04");
     expect(t.filter((m) => m.kind === "checkin")).toHaveLength(3);
