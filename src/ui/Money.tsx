@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COLLECTION_STATUSES, SPEND } from "../config/run.config";
 import {
   STATUS_LABEL,
@@ -245,26 +245,31 @@ function EditRow({ e, ctx, done }: { e: SpendEntry; ctx: RunCtx; done: () => voi
 
 function SweepBanner({ ctx }: { ctx: RunCtx }) {
   const { run, cfg, clock, activeRunId } = ctx;
-  if (!isLastDayOfMonth(clock.today)) return null;
   const s = monthEndSweep(run.spend, clock.today, cfg);
+  const [amt, setAmt] = useState(String(s.unspent));
+  if (!isLastDayOfMonth(clock.today)) return null;
   const logged = run.hysa.some((d) => !d.deleted && d.kind === "bonus" && monthKey(d.date) === monthKey(clock.today));
   return (
     <div className="banner sweep" role="status">
       <span>
         Month-end sweep: {money(s.unspent)} unspent of the {money(s.pool)} {fmtDate(clock.today, { month: "long" })} pool.
-        {s.unspent > 0 && !logged && " Move it to the HYSA as a bonus deposit."}
+        {s.unspent > 0 && !logged && " Move it to the HYSA as a bonus deposit (change the amount to what you actually moved)."}
         {logged && " ✓ Bonus deposit logged."}
       </span>
       {s.unspent > 0 && !logged && (
-        <button
-          className="btn primary small-btn"
-          onClick={() => {
-            const id = newId();
-            put(K.hysa(activeRunId, id), { id, date: clock.today, amount: s.unspent, kind: "bonus", updatedAt: new Date().toISOString() } satisfies HysaDeposit);
-          }}
-        >
-          Log {money(s.unspent)} bonus
-        </button>
+        <span className="row-btns">
+          <input type="number" inputMode="decimal" aria-label="Bonus deposit amount" value={amt} onChange={(e) => setAmt(e.target.value)} style={{ width: "7em" }} />
+          <button
+            className="btn primary small-btn"
+            disabled={!(Number(amt) > 0)}
+            onClick={() => {
+              const id = newId();
+              put(K.hysa(activeRunId, id), { id, date: clock.today, amount: Math.round(Number(amt) * 100) / 100, kind: "bonus", updatedAt: new Date().toISOString() } satisfies HysaDeposit);
+            }}
+          >
+            Log bonus
+          </button>
+        </span>
       )}
     </div>
   );
@@ -329,8 +334,8 @@ function Hysa({ ctx }: { ctx: RunCtx }) {
         {[...deposits].reverse().map((d) => (
           <li key={d.id}>
             <span className="mono tx-date">{fmtDate(d.date, { month: "short", day: "numeric" })}</span>
-            <span className="mono">{money(d.amount)}</span>
-            <span className="grow small">{d.kind === "opening" ? "Opening" : d.kind === "bonus" ? "Bonus sweep" : "Payday"}</span>
+            <AmountEdit value={d.amount} label={`Amount of the ${fmtDate(d.date)} deposit`} onSave={(amount) => put(K.hysa(activeRunId, d.id), { ...d, amount, updatedAt: new Date().toISOString() })} />
+            <span className="grow small">{d.note ?? (d.kind === "opening" ? "Opening" : d.kind === "bonus" ? "Bonus sweep" : "Payday")}</span>
             <button className="btn small-btn" aria-label={`Remove ${money(d.amount)} deposit on ${fmtDate(d.date)}`} onClick={() => put(K.hysa(activeRunId, d.id), { ...d, deleted: true, updatedAt: new Date().toISOString() })}>
               ✕
             </button>
@@ -338,6 +343,29 @@ function Hysa({ ctx }: { ctx: RunCtx }) {
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** A deposit amount you can correct in place: saves on blur or Enter. */
+function AmountEdit({ value, label, onSave }: { value: number; label: string; onSave: (v: number) => void }) {
+  const [v, setV] = useState(String(value));
+  useEffect(() => setV(String(value)), [value]);
+  const commit = () => {
+    const n = Math.round(Number(v) * 100) / 100;
+    if (n > 0 && n !== value) onSave(n);
+    else setV(String(value));
+  };
+  return (
+    <input
+      className="mono amount-edit"
+      type="number"
+      inputMode="decimal"
+      aria-label={label}
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+    />
   );
 }
 

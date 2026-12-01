@@ -160,6 +160,13 @@ export function derive(records: Records): Derived {
   active.ossu ??= carried.find((r) => r.ossu)?.ossu;
   for (const r of carried) for (const [cid, c] of Object.entries(r.collections)) active.collections[cid] ??= c;
   if (active.ossu) active.ossu = withSeedDueDays(active.ossu);
+  // HYSA money is real: what earlier runs deposited opens this run's balance (never scored).
+  const carriedHysa = previous.flatMap((r) => r.hysa).filter((d) => !d.deleted);
+  const carryId = `carried-${previous.map((r) => r.id).join("-")}`;
+  if (carriedHysa.length && !active.hysa.some((d) => d.id === carryId)) {
+    const amount = Math.round(carriedHysa.reduce((s, d) => s + d.amount, 0) * 100) / 100;
+    active.hysa.unshift({ id: carryId, date: RUN.prepDate, amount, kind: "opening", note: `Carried over from ${previous.map((r) => r.name).join(", ")}`, updatedAt: "" });
+  }
   const metaId = meta?.activeRunId;
   return {
     activeRunId: metaId && !PREVIOUS_RUN_IDS.includes(metaId) && runs[metaId] ? metaId : RUN.id,

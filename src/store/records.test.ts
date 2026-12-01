@@ -57,6 +57,12 @@ describe("records", () => {
     expect(r3.collections.acct!.status).toBe("paid");
     const own = derive({ ...recs, [K.ossu("run-3")]: { v: [{ ...ossu[0], done: false }], u: 3000 } });
     expect(own.runs["run-3"]!.ossu![0]!.done).toBe(false);
+    // HYSA: Run 2's $125 opening carries into Run 3 as one unscored opening entry
+    const carry = r3.hysa.find((h) => h.id === "carried-run-2")!;
+    expect(carry).toMatchObject({ amount: 125, kind: "opening", date: "2026-11-29" });
+    // editing it stores Run 3's own copy, which replaces the computed one
+    const edited = derive({ ...recs, [K.hysa("run-3", "carried-run-2")]: { v: { ...carry, amount: 625 }, u: 4000 } });
+    expect(edited.runs["run-3"]!.hysa.filter((h) => h.id === "carried-run-2").map((h) => h.amount)).toEqual([625]);
   });
 
   it("client merge: newer record wins per key, both directions", () => {
