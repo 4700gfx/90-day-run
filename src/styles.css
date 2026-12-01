@@ -481,3 +481,6 @@ tr.current td { background: var(--accent-soft); }
 .ossu-item { align-items: flex-start; }
 .ossu-item .grow { display: grid; }
 .ossu-item.k-project .ossu-title { color: var(--warn); }
+
+.amount-edit { width: 6.5em; background: transparent; border: 1px solid transparent; border-radius: 6px; color: inherit; font: inherit; padding: 2px 4px; }
+.amount-edit:hover, .amount-edit:focus { border-color: var(--ink2); }

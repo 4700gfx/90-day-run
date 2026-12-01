@@ -38,6 +38,8 @@ export interface HysaDeposit {
   date: ISODate;
   amount: number;
   kind: "opening" | "payday" | "bonus";
+  /** Shown in the deposit list (e.g. a balance carried over from an earlier run). */
+  note?: string;
   updatedAt: string;
   deleted?: boolean;
 }
