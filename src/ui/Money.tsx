@@ -17,7 +17,8 @@ import type { HysaDeposit, SpendEntry } from "../engine/types";
 import { K } from "../store/records";
 import { put } from "../store/store";
 import { addSpend, removeSpend, updateSpend } from "./actions";
-import { MtdChart } from "./charts";
+import { BalanceChart, DailySpendBars, MtdChart } from "./charts";
+import { dailySpend, hysaPath } from "../engine/trends";
 import { Card, fmtDate, money, newId } from "./common";
 import type { RunCtx } from "./useRun";
 
@@ -93,7 +94,15 @@ function SpendOverview({ ctx, month }: { ctx: RunCtx; month: string }) {
           <span>left in {fmtDate(month, { month: "short" })} pool</span>
         </div>
       </div>
-      {started ? <MtdChart points={pts} monthDays={daysInMonth(month)} daily={cfg.dailyAllowance} /> : <p className="small">This month hasn't started yet.</p>}
+      {started ? (
+        <>
+          <MtdChart points={pts} monthDays={daysInMonth(month)} daily={cfg.dailyAllowance} />
+          <h3 className="subhead">Day by day</h3>
+          <DailySpendBars days={dailySpend(run.spend, month, through)} monthDays={daysInMonth(month)} daily={cfg.dailyAllowance} />
+        </>
+      ) : (
+        <p className="small">This month hasn't started yet.</p>
+      )}
     </Card>
   );
 }
@@ -317,6 +326,11 @@ function Hysa({ ctx }: { ctx: RunCtx }) {
           </span>
         </div>
       </div>
+      {(() => {
+        const end = addDays(cfg.startDate, cfg.lengthDays - 1);
+        const path = hysaPath(deposits, cfg, clock.today < cfg.prepDate ? cfg.prepDate : clock.today > end ? end : clock.today, end);
+        return <BalanceChart actual={path.actual} projected={path.projected} start={cfg.prepDate} end={end} target={h.targetDay90} stretch={h.stretch} milestone={h.milestone} />;
+      })()}
       <p className="small">{nextPayday ? `Next payday: ${fmtDate(nextPayday)}.` : "Add paydays in Settings to get payday reminders."}</p>
       <div className="txform">
         <input type="date" aria-label="Deposit date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />

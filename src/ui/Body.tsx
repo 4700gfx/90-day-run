@@ -4,6 +4,7 @@ import { addDays, weekday } from "../engine/dates";
 import { K } from "../store/records";
 import { put } from "../store/store";
 import { TrendChart } from "./charts";
+import { dailyMetric } from "../engine/trends";
 import { Card, fmtDate } from "./common";
 import type { RunCtx } from "./useRun";
 
@@ -97,17 +98,27 @@ export function Body({ ctx }: { ctx: RunCtx }) {
             </div>
             <p className="small">Log protein, creatine and energy on Today; they roll up here.</p>
           </Card>
+          <Card title="Energy" right={<span className="small">last 28 days</span>}>
+            <TrendChart label="Energy" unit="" domain={[1, 5]} avgWindow={7} height={130} points={dailyMetric(ctx.inputs, "energy", clock.today, 28)} />
+          </Card>
+          <Card title="Sleep" right={<span className="small">last 28 days</span>}>
+            <TrendChart label="Sleep" unit="h" avgWindow={7} height={130} band={[7, 9]} points={dailyMetric(ctx.inputs, "sleepHours", clock.today, 28)} />
+          </Card>
+          <Card title="Protein" right={<span className="small">last 28 days</span>}>
+            <TrendChart label="Protein" unit=" g" avgWindow={7} height={130} band={b.proteinTarget} decimals={0} points={dailyMetric(ctx.inputs, "proteinG", clock.today, 28)} />
+          </Card>
         </div>
         <div className="col">
-          <Card title="Weight">
+          <Card title="Weight" right={<Delta pts={entries.filter((e) => e.weight != null).map((e) => e.weight!)} unit="lb" />}>
             <TrendChart label="Weight" unit=" lb" points={entries.filter((e) => e.weight != null).map((e) => ({ date: e.weekStart, value: e.weight! }))} band={b.holdRange} target={b.targetWeight} />
           </Card>
-          <Card title="Waist">
+          <Card title="Waist" right={<Delta pts={entries.filter((e) => e.waist != null).map((e) => e.waist!)} unit="in" />}>
             <TrendChart label="Waist" unit=" in" points={entries.filter((e) => e.waist != null).map((e) => ({ date: e.weekStart, value: e.waist! }))} />
           </Card>
           {LIFT_SLOTS.map((slot, i) => (
             <Card key={slot} title={lifts[i] ?? `Lift ${i + 1}`}>
               <TrendChart
+                height={120}
                 label={`${lifts[i] ?? `Lift ${i + 1}`} top set`}
                 unit=" lb"
                 points={entries.flatMap((e) => {
@@ -188,5 +199,16 @@ function WeighIn({ ctx, entries, defaultEnergy }: { ctx: RunCtx; entries: BodyCh
       </div>
       <p className="small">Rename the lifts in Settings. Alerts use your 2-week average and the hold range from your profile.</p>
     </Card>
+  );
+}
+
+/** Change from the first entry to the latest, as a quiet tag. */
+function Delta({ pts, unit }: { pts: number[]; unit: string }) {
+  if (pts.length < 2) return null;
+  const d = Math.round((pts[pts.length - 1]! - pts[0]!) * 10) / 10;
+  return (
+    <span className="tag t-muted" title="Change since your first entry">
+      {d === 0 ? "No change" : `${d > 0 ? "+" : "−"}${Math.abs(d)} ${unit} since start`}
+    </span>
   );
 }

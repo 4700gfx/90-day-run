@@ -1,12 +1,14 @@
-import type { HabitId } from "../config/run.config";
+import { CHECKINS, type HabitId } from "../config/run.config";
 import { milestoneTimeline, scorecards, type Scorecard } from "../engine/checkins";
 import { clearedBy } from "../engine/collections";
-import { diffDays } from "../engine/dates";
+import { diffDays, weekOf } from "../engine/dates";
 import { tokenSummary } from "../engine/evaluate";
 import { K } from "../store/records";
 import { put } from "../store/store";
 import { Card, fmtDate, money, shortHabit } from "./common";
 import { StreakMap } from "./StreakMap";
+import { HabitHeatmap, ScoreChart } from "./charts";
+import { dayScores, habitWeekMatrix, projectWins, rolling, weekdayRates } from "../engine/trends";
 import type { RunCtx } from "./useRun";
 
 const ORDER: HabitId[] = ["workout", "spend", "hysa", "meals", "commit", "apply", "read"];
@@ -21,6 +23,13 @@ export function Run({ ctx, openDay }: { ctx: RunCtx; openDay: (d: string) => voi
   const timeline = milestoneTimeline(cfg, profile, settings.book3, run.ossu);
   const nextId = timeline.find((m) => m.date >= ev.today && !run.milestones[m.id])?.id;
   const toggle = (id: string) => put(K.milestones(activeRunId), { ...run.milestones, [id]: !run.milestones[id] });
+  const scores = dayScores(ev);
+  const avg7 = rolling(scores.map((s) => (s.status === "OFF" || s.status === "PENDING" ? null : s.score)), 7);
+  const matrix = habitWeekMatrix(ev, cfg);
+  const dows = weekdayRates(ev);
+  const target = CHECKINS[CHECKINS.length - 1]!.targets.wonDays;
+  const proj = projectWins(ev, cfg, target);
+  const nextCard = cards.find((c) => !c.unlocked);
 
   return (
     <div className="screen">
@@ -32,24 +41,56 @@ export function Run({ ctx, openDay }: { ctx: RunCtx; openDay: (d: string) => voi
           </h1>
         </div>
       </header>
-      <div className="kv kv4">
-        <div>
-          <b className="mono">{stats.wonDays}</b>
-          <span>days won</span>
+      <section className="card hero" aria-label="Run summary">
+        <div className="hero-main">
+          <div className="hero-stat">
+            <b className="mono">{stats.wonDays}</b>
+            <span>days won</span>
+          </div>
+          <div className="hero-stat">
+            <b className="mono">{stats.decidedDays ? pct(stats.winRate) : "—"}</b>
+            <span>win rate</span>
+          </div>
+          <div className="hero-stat">
+            <b className="mono">{stats.currentStreak}</b>
+            <span>current streak</span>
+          </div>
+          <div className="hero-stat">
+            <b className="mono">{stats.longestStreak}</b>
+            <span>best streak</span>
+          </div>
         </div>
-        <div>
-          <b className="mono">{stats.decidedDays ? pct(stats.winRate) : "—"}</b>
-          <span>win rate</span>
+        <div className="hero-proj">
+          <div className="proj-track" aria-hidden="true">
+            <span className="proj-won" style={{ width: `${(proj.won / cfg.lengthDays) * 100}%` }} />
+            <span className="proj-ahead" style={{ left: `${(proj.won / cfg.lengthDays) * 100}%`, width: `${(Math.max(0, proj.projected - proj.won) / cfg.lengthDays) * 100}%` }} />
+            <span className="proj-target" style={{ left: `${(target / cfg.lengthDays) * 100}%` }} />
+          </div>
+          <p className="proj-text">
+            {proj.decided === 0 ? (
+              <>Day 90 target: {target} won days. The projection starts after your first scored day.</>
+            ) : (
+              <>
+                At your current pace you finish with <b>~{proj.projected} won days</b> ({target} is the Day 90 target).{" "}
+                {proj.won >= target ? (
+                  <span className="good-text">✓ Target already reached.</span>
+                ) : proj.reachable ? (
+                  <>
+                    To hit it, win <b>{Math.ceil(target - proj.won)} of the {proj.remaining}</b> days left ({pct(proj.needRate)}).
+                  </>
+                ) : (
+                  <span className="warn-text">The {target} target is out of reach; every won day from here still counts toward your best run.</span>
+                )}
+              </>
+            )}
+          </p>
+          {nextCard && <p className="small">Next check-in: Day {nextCard.day} on {fmtDate(nextCard.date)}, in {diffDays(nextCard.date, ev.today)} days.</p>}
         </div>
-        <div>
-          <b className="mono">{stats.currentStreak}</b>
-          <span>current streak</span>
-        </div>
-        <div>
-          <b className="mono">{stats.longestStreak}</b>
-          <span>best streak</span>
-        </div>
-      </div>
+      </section>
+
+      <Card title="Daily score" right={<span className="small">Share of habits hit each day</span>}>
+        <ScoreChart scores={scores} avg={avg7} lengthDays={cfg.lengthDays} onOpen={openDay} />
+      </Card>
 
       <div className="scorecards">
         {cards.map((c) => (
@@ -80,6 +121,26 @@ export function Run({ ctx, openDay }: { ctx: RunCtx; openDay: (d: string) => voi
             <p className="small">
               Share of decided days each habit was hit. Grace misses count as misses here; HYSA counts paydays only. Extended Grace: {tokens.remaining} of {tokens.total} tokens left.
             </p>
+          </Card>
+          <Card title="Habits by week">
+            <HabitHeatmap matrix={matrix} order={ORDER.filter((h) => h !== "hysa")} currentWeek={weekOf(ev.todayNum)} />
+          </Card>
+          <Card title="Best and worst weekdays" right={<span className="small">won / decided</span>}>
+            <ul className="bars dow">
+              {dows.map((d) => {
+                const worst = d.rate != null && d.decided >= 2 && d.rate === Math.min(...dows.filter((x) => x.rate != null && x.decided >= 2).map((x) => x.rate!));
+                return (
+                  <li key={d.dow} className={worst && d.rate! < 1 ? "weak" : ""}>
+                    <span className="lbl">{d.label}</span>
+                    <span className="track" aria-hidden="true">
+                      <span style={{ width: `${(d.rate ?? 0) * 100}%` }} />
+                    </span>
+                    <span className="mono val">{d.decided ? `${d.won}/${d.decided}` : "—"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="small">The weekday you lose most is where a Floor Day plan pays off. It's marked in amber once it has 2+ decided days.</p>
           </Card>
         </div>
         <Card title="Milestones" right={<span className="small">{timeline.filter((m) => m.checkable && run.milestones[m.id]).length} of {timeline.filter((m) => m.checkable).length} done</span>}>

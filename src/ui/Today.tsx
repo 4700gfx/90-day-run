@@ -24,6 +24,8 @@ import { useGithubPushes } from "./github";
 import { logTime, scheduleFor } from "../engine/schedule";
 import { Card, StatusChip, emptyLog, fmtDate, graceBadge, habitLabel, money, newId } from "./common";
 import { StreakMap } from "./StreakMap";
+import { Ring } from "./charts";
+import { dayProgress } from "../engine/trends";
 import type { RunCtx } from "./useRun";
 
 export function Today({ ctx, date, setDate }: { ctx: RunCtx; date: string; setDate: (d: string) => void }) {
@@ -39,6 +41,7 @@ export function Today({ ctx, date, setDate }: { ctx: RunCtx; date: string; setDa
   const res = ev.byDate[date];
   const plan = planFor(date, cfg, settings.book3);
   const week = weekOf(n);
+  const prog = n >= 1 && date <= clock.today && !cfg.daysOff.includes(date) ? dayProgress(ev, ctx.inputs, cfg, date) : null;
 
   const nav = (
     <div className="daynav" role="group" aria-label="Choose day">
@@ -72,9 +75,12 @@ export function Today({ ctx, date, setDate }: { ctx: RunCtx; date: string; setDa
           </h1>
         </div>
         <div className="dayhead-right">
-          {res && <StatusChip status={res.status} floor={res.floorDay} />}
-          <div className="streak">
-            <b className="mono">{stats.currentStreak}</b> day streak · best {stats.longestStreak}
+          {prog && <Ring hit={prog.hit} done={prog.done} total={prog.total} />}
+          <div className="dayhead-meta">
+            {res && <StatusChip status={res.status} floor={res.floorDay} />}
+            <div className="streak">
+              <b className="mono">{stats.currentStreak}</b> day streak · best {stats.longestStreak}
+            </div>
           </div>
         </div>
       </header>
